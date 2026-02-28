@@ -82,7 +82,7 @@ export class Domain {
       } else if (fileName === '.env') {
         // Base .env file is required
         if (!silent) {
-          console.log(`No .env file found at $src/domain.ts`);
+          console.log(`No .env file found at ${dirPath}`);
         }
         return;
       }
