@@ -30,7 +30,16 @@ export class Infrastructure {
         if (!line.trim() || line.trim().startsWith('#')) {
           return acc;
         }
-        acc[key.trim()] = value.join('=').trim();
+        const rawValue = value.join('=').trim();
+        if (
+          rawValue.length >= 2 &&
+          ((rawValue.startsWith('"') && rawValue.endsWith('"')) ||
+            (rawValue.startsWith("'") && rawValue.endsWith("'")))
+        ) {
+          acc[key.trim()] = rawValue.slice(1, -1);
+        } else {
+          acc[key.trim()] = rawValue;
+        }
         return acc;
       }, {} as Record<string, unknown>);
       return {
@@ -59,13 +68,20 @@ export class Infrastructure {
 # this file make adjustments to the .env ${slug} or adjust the
 # current environment with the dot-env-to-dir-env CLI.`;
 
+    const lines = Object.entries(data)
+      .map(([key, value]) => {
+        const escaped = String(value)
+          .replace(/\\/g, '\\\\')
+          .replace(/"/g, '\\"')
+          .replace(/\$/g, '\\$')
+          .replace(/`/g, '\\`');
+        return `export ${key}="${escaped}"`;
+      })
+      .join('\n');
+
     await Deno.writeTextFile(
       `${dirPath}/.envrc`,
-      `${header}\n${
-        Object.entries(data)
-          .map(([key, value]) => `export ${key}=${value}`)
-          .join('\n')
-      }`,
+      `${header}\n${lines}`,
     );
   }
 
